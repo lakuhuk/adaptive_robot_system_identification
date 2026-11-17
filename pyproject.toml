@@ -2,7 +2,7 @@
 name = "adaptive-robot-system-identification"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["mujoco>=3.2,<4", "numpy>=2", "matplotlib>=3.9"]
+dependencies = ["mujoco>=3.2,<4", "numpy>=2", "matplotlib>=3.9", "pillow>=10.4"]
 
 [dependency-groups]
 dev = ["pytest>=8"]

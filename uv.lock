@@ -19,6 +19,7 @@ dependencies = [
     { name = "matplotlib" },
     { name = "mujoco" },
     { name = "numpy" },
+    { name = "pillow" },
 ]
 
 [package.dev-dependencies]
@@ -31,6 +32,7 @@ requires-dist = [
     { name = "matplotlib", specifier = ">=3.9" },
     { name = "mujoco", specifier = ">=3.2,<4" },
     { name = "numpy", specifier = ">=2" },
+    { name = "pillow", specifier = ">=10.4" },
 ]
 
 [package.metadata.requires-dev]
