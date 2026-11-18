@@ -45,26 +45,42 @@ def update(estimate, torque, angle, velocity, acceleration):
     return max(0.0, estimate + 0.02 * phi * residual / (0.25 + phi**2))
 
 
-def run(adaptive, loads=(0.4, 0.9)):
+def run(adaptive, loads=(0.4, 0.9), *, change=CHANGE, noise=0.0, seed=0):
+    """Noise is velocity SD (rad/s). Angle SD (rad) is one tenth as large."""
+    steps = round(12 / DT)
+    if (
+        not isfinite(noise)
+        or noise < 0
+        or not isfinite(change)
+        or not DT <= change <= 12 - DT
+    ):
+        raise ValueError("Invalid sensor noise or change time")
+    split = round(change / DT)
+    offsets = np.random.default_rng(seed).normal(size=(steps + 1, 2)) * [
+        noise / 10,
+        noise,
+    ]
     estimate = 0.3
     angle, velocity = 0.8, 0.35 * pi
     rows = []
-    for half, mass in enumerate(loads):
+    for mass, interval in zip(loads, (range(split), range(split, steps)), strict=True):
         # Swap only the plant. Preserve joint state and the controller's estimate.
         plant = model(mass)
         state = mj.MjData(plant)
         state.qpos[0], state.qvel[0] = angle, velocity
-        for k in range(round(CHANGE / DT)):
-            t = half * CHANGE + k * DT
+        for k in interval:
+            t = k * DT
+            measured = angle + offsets[k, 0]
+            speed = velocity + offsets[k, 1]
             target = 0.8 + 0.35 * sin(pi * t)
             desired_speed = 0.35 * pi * cos(pi * t)
             desired_accel = -0.35 * pi**2 * sin(pi * t)
             error = target - angle
-            feedback = 14 * error + 1.7 * (desired_speed - velocity)
+            feedback = 14 * (target - measured) + 1.7 * (desired_speed - speed)
             feedforward = (
                 (INERTIA + estimate * PER_KG) * desired_accel
                 + DAMPING * desired_speed
-                + estimate * gravity(angle)
+                + estimate * gravity(measured)
             )
             torque = min(LIMIT, max(-LIMIT, feedback + feedforward))
             rows.append((t, target, error, mass, estimate, torque))
@@ -73,12 +89,13 @@ def run(adaptive, loads=(0.4, 0.9)):
             next_velocity = state.qvel[0]
             if adaptive:
                 # MuJoCo Euler integrates joint damping implicitly at the new velocity.
+                next_speed = next_velocity + offsets[k + 1, 1]
                 estimate = update(
                     estimate,
                     torque,
-                    angle,
-                    next_velocity,
-                    (next_velocity - velocity) / DT,
+                    measured,
+                    next_speed,
+                    (next_speed - speed) / DT,
                 )
             angle, velocity = state.qpos[0], next_velocity
     return dict(

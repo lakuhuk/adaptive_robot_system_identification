@@ -31,3 +31,35 @@ def test_tracking(loads):
 def test_invalid_mass():
     with pytest.raises(ValueError):
         arm.run(True, (0.4, -0.2))
+
+
+def test_noisy_trial():
+    opts = dict(change=4.8, noise=0.025, seed=31)
+    a = arm.run(True, **opts)
+    b = arm.run(False, **opts)
+    assert a["mass"][2399] == 0.4 and a["mass"][2400] == 0.9
+    assert a["error"][0] == b["error"][0] == 0
+    assert a["torque"][0] == b["torque"][0] != arm.run(False)["torque"][0]
+    assert abs(a["torque"]).max() <= 4
+    np.testing.assert_array_equal(a["estimate"], arm.run(True, **opts)["estimate"])
+    assert not np.array_equal(
+        a["estimate"], arm.run(True, noise=0.025, seed=32)["estimate"]
+    )
+
+
+@pytest.mark.parametrize(
+    "opts", [dict(noise=-1), dict(noise=np.nan), dict(change=0), dict(change=12)]
+)
+def test_invalid_trial(opts):
+    with pytest.raises(ValueError):
+        arm.run(True, **opts)
+
+
+def test_recovery():
+    from benchmark import recovery
+
+    err = np.full(1000, 0.1)
+    err[:249] = 0
+    assert recovery(err) is None
+    err[750:] = 0.049
+    assert recovery(err) == 1.5
