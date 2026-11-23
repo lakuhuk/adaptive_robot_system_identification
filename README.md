@@ -18,3 +18,29 @@ uv run --locked pytest -q
 The first command prints the results and regenerates the plot. The experiment assumes noise-free measurements, known friction and an instantaneous payload change that preserves joint position and velocity. The estimator receives no notification of the change.
 
 [Design overview](docs/design/adaptive_robot_overview.md)
+
+## When does learning help?
+
+![Fixed and adaptive arms in the noise-free run](results/comparison.gif)
+
+The animation shows the original 400 g to 900 g change. The ring marks the target. The next experiment repeats the comparison with imperfect sensors.
+
+| Noise | Fixed RMSE | Adaptive RMSE | Adaptive wins | Adaptive recovery failures |
+|---|---:|---:|---:|---:|
+| None | 3.123° | 0.203° | 25/25 | 0/25 |
+| Low | 2.361° | 0.215° | 25/25 | 0/25 |
+| Medium | 2.278° | 1.098° | 21/25 | 25/25 |
+| High | 2.436° | 4.268° | 0/25 | 25/25 |
+
+**At high noise, fixed control won every pair.** The estimator subtracts consecutive velocity readings just 2 ms apart to calculate acceleration. Small sensor errors can dominate that difference. At medium noise, learning usually improved tracking even though the mass estimate never met the recovery criterion.
+
+![Tracking and mass errors across 100 pairs](results/noise.png)
+
+[Trial data](results/trials.csv) · [Experiment design](docs/design/adaptive_robot_overview.md)
+
+Run these commands to regenerate the benchmark and the animation independently.
+
+```sh
+uv run --locked python benchmark.py
+uv run --locked python animate.py
+```
