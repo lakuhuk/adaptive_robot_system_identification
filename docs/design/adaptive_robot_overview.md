@@ -31,3 +31,7 @@ Add independent zero-mean Gaussian errors to angle and angular velocity at 500 H
 - **Recovery** starts at the first post-change sample within 50 g that stays within tolerance for at least 0.5 seconds. A blank CSV field means no recovery. Median adaptive recovery was 0.168 s without noise and 0.182 s at low noise. This wider tolerance differs from the original demonstration's 10 g settling criterion.
 
 [Results and interpretation](../../README.md#when-does-learning-help)
+
+## Follow-up
+
+[Noise-resilient estimation](estimation.md) compares sliding-window filtering and Bayesian updates on the same scenarios, including interval coverage after a payload change.
