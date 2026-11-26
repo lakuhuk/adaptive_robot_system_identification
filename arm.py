@@ -3,6 +3,8 @@
 from math import sin, cos, pi, isfinite
 from pathlib import Path
 
+from estimators import Bayesian, Filtered
+
 import mujoco as mj
 import numpy as np
 
@@ -55,6 +57,14 @@ def run(adaptive, loads=(0.4, 0.9), *, change=CHANGE, noise=0.0, seed=0):
         or not DT <= change <= 12 - DT
     ):
         raise ValueError("Invalid sensor noise or change time")
+    if adaptive == "Filtered":
+        estimator = Filtered()
+    elif adaptive == "Bayesian":
+        estimator = Bayesian(noise, DT, INERTIA, PER_KG, DAMPING)
+    elif type(adaptive) is bool:
+        estimator = None
+    else:
+        raise ValueError("Unknown controller")
     split = round(change / DT)
     offsets = np.random.default_rng(seed).normal(size=(steps + 1, 2)) * [
         noise / 10,
@@ -83,23 +93,43 @@ def run(adaptive, loads=(0.4, 0.9), *, change=CHANGE, noise=0.0, seed=0):
                 + estimate * gravity(measured)
             )
             torque = min(LIMIT, max(-LIMIT, feedback + feedforward))
-            rows.append((t, target, error, mass, estimate, torque))
+            rows.append(
+                (
+                    t,
+                    target,
+                    error,
+                    mass,
+                    estimate,
+                    torque,
+                    getattr(estimator, "sigma", None) or np.nan,
+                )
+            )
             state.ctrl[0] = torque
             mj.mj_step(plant, state)
             next_velocity = state.qvel[0]
             if adaptive:
                 # MuJoCo Euler integrates joint damping implicitly at the new velocity.
                 next_speed = next_velocity + offsets[k + 1, 1]
-                estimate = update(
-                    estimate,
-                    torque,
-                    measured,
-                    next_speed,
-                    (next_speed - speed) / DT,
-                )
+                acceleration = (next_speed - speed) / DT
+                if estimator is None:
+                    estimate = update(
+                        estimate, torque, measured, next_speed, acceleration
+                    )
+                else:
+                    y = torque - INERTIA * acceleration - DAMPING * next_speed
+                    phi = PER_KG * acceleration + gravity(measured)
+                    if isinstance(estimator, Bayesian):
+                        estimate = estimator.step(
+                            estimate, y, phi, 9.81 * LENGTH * cos(measured)
+                        )
+                    else:
+                        estimate = estimator.step(estimate, y, phi)
             angle, velocity = state.qpos[0], next_velocity
     return dict(
-        zip(["time", "target", "error", "mass", "estimate", "torque"], np.array(rows).T)
+        zip(
+            ["time", "target", "error", "mass", "estimate", "torque", "sigma"],
+            np.array(rows).T,
+        )
     )
 
 
