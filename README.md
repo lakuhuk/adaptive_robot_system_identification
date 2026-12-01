@@ -21,6 +21,8 @@ The first command prints the results and regenerates the plot. The experiment as
 
 ## When does learning help?
 
+The original two-controller comparison is preserved below. The [four-controller experiment](#estimating-mass-under-noise) addresses the high-noise failure.
+
 ![Fixed and adaptive arms in the noise-free run](results/comparison.gif)
 
 The animation shows the original 400 g to 900 g change. The ring marks the target. The next experiment repeats the comparison with imperfect sensors.
@@ -38,7 +40,24 @@ The animation shows the original 400 g to 900 g change. The ring marks the targe
 
 [Trial data](results/trials.csv) · [Experiment design](docs/design/adaptive_robot_overview.md)
 
-Run these commands to regenerate the benchmark and the animation independently.
+## Estimating mass under noise
+
+![Four methods on the same 100 scenarios](results/estimator_comparison.png)
+
+Mean tracking RMSE across 25 matched scenarios per level, in degrees.
+
+| Noise | Fixed | Original adaptive | Filtered | Bayesian |
+|---|---:|---:|---:|---:|
+| None | 3.123 | 0.203 | 0.349 | 0.229 |
+| Low | 2.361 | 0.215 | 0.275 | 0.186 |
+| Medium | 2.278 | 1.098 | 0.291 | 0.193 |
+| High | 2.436 | 4.268 | 0.355 | 0.270 |
+
+Both new estimators beat fixed control on all 25 high-noise trials. The Bayesian estimator recovered faster, but its nominal 95% interval contained the true mass in only 14 of those trials two seconds after the change. Confidence does not control arm speed.
+
+[How estimation and calibration work](docs/design/estimation.md) · [Results by controller](results/estimator_summary.csv) · [All 400 runs](results/estimator_trials.csv)
+
+Run the four-controller benchmark and original animation independently.
 
 ```sh
 uv run --locked python benchmark.py
