@@ -35,3 +35,5 @@ Add independent zero-mean Gaussian errors to angle and angular velocity at 500 H
 ## Follow-up
 
 [Noise-resilient estimation](estimation.md) compares sliding-window filtering and Bayesian updates on the same scenarios, including interval coverage after a payload change.
+
+[Change detection and confidence recovery](change_detection.md) tests small, large, gradual and repeated payload changes alongside stable and changing sensor noise.

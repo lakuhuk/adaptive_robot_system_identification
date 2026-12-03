@@ -70,3 +70,7 @@ For each trial, check whether the true mass lies within the central Gaussian int
 At 50 ms, the estimator may still be using an old window or a mix of both masses. Even after two seconds, the intervals are too narrow under high noise. These are empirical stress tests with 25 trials per noise level. They do not establish calibrated uncertainty. Keep speed and torque limits independent of the reported confidence.
 
 [Per-trial measurements](../../results/estimator_trials.csv) · [Summary](../../results/estimator_summary.csv) · [All five interval levels](../../results/coverage.csv)
+
+## Follow-up
+
+[Change detection and confidence recovery](change_detection.md) compares the original threshold with a noise-aware threshold and cumulative evidence on separate evaluation seeds.
