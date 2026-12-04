@@ -47,7 +47,16 @@ def update(estimate, torque, angle, velocity, acceleration):
     return max(0.0, estimate + 0.02 * phi * residual / (0.25 + phi**2))
 
 
-def run(adaptive, loads=(0.4, 0.9), *, change=CHANGE, noise=0.0, seed=0):
+def run(
+    adaptive,
+    loads=(0.4, 0.9),
+    *,
+    change=CHANGE,
+    noise=0.0,
+    seed=0,
+    schedule=None,
+    noise_after=None,
+):
     """Noise is velocity SD (rad/s). Angle SD (rad) is one tenth as large."""
     steps = round(12 / DT)
     if (
@@ -57,7 +66,9 @@ def run(adaptive, loads=(0.4, 0.9), *, change=CHANGE, noise=0.0, seed=0):
         or not DT <= change <= 12 - DT
     ):
         raise ValueError("Invalid sensor noise or change time")
-    if adaptive == "Filtered":
+    if isinstance(adaptive, Bayesian):
+        estimator = adaptive
+    elif adaptive == "Filtered":
         estimator = Filtered()
     elif adaptive == "Bayesian":
         estimator = Bayesian(noise, DT, INERTIA, PER_KG, DAMPING)
@@ -66,19 +77,29 @@ def run(adaptive, loads=(0.4, 0.9), *, change=CHANGE, noise=0.0, seed=0):
     else:
         raise ValueError("Unknown controller")
     split = round(change / DT)
-    offsets = np.random.default_rng(seed).normal(size=(steps + 1, 2)) * [
-        noise / 10,
-        noise,
-    ]
+    offsets = np.random.default_rng(seed).normal(size=(steps + 1, 2))
+    if noise_after is not None:
+        if not isfinite(noise_after) or noise_after < 0:
+            raise ValueError("Invalid second noise level")
+        offsets[split:] *= [noise_after / 10, noise_after]
+        offsets[:split] *= [noise / 10, noise]
+    else:
+        offsets *= [noise / 10, noise]
+    if schedule is None:
+        schedule = [(change, loads[1])]
+    boundaries = [0] + [round(t / DT) for t, _ in schedule] + [steps]
+    if any(a >= b for a, b in zip(boundaries, boundaries[1:])):
+        raise ValueError("Expected distinct increasing change times within the run")
+    loads = [loads[0]] + [m for _, m in schedule]
     estimate = 0.3
     angle, velocity = 0.8, 0.35 * pi
     rows = []
-    for mass, interval in zip(loads, (range(split), range(split, steps)), strict=True):
+    for mass, start, end in zip(loads, boundaries[:-1], boundaries[1:], strict=True):
         # Swap only the plant. Preserve joint state and the controller's estimate.
         plant = model(mass)
         state = mj.MjData(plant)
         state.qpos[0], state.qvel[0] = angle, velocity
-        for k in interval:
+        for k in range(start, end):
             t = k * DT
             measured = angle + offsets[k, 0]
             speed = velocity + offsets[k, 1]
@@ -120,7 +141,7 @@ def run(adaptive, loads=(0.4, 0.9), *, change=CHANGE, noise=0.0, seed=0):
                     phi = PER_KG * acceleration + gravity(measured)
                     if isinstance(estimator, Bayesian):
                         estimate = estimator.step(
-                            estimate, y, phi, 9.81 * LENGTH * cos(measured)
+                            estimate, y, phi, 9.81 * LENGTH * cos(measured), measured
                         )
                     else:
                         estimate = estimator.step(estimate, y, phi)

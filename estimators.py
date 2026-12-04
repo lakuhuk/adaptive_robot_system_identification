@@ -39,7 +39,7 @@ class Bayesian:
         self.drag = damping * np.r_[0.0, self.weights]
         self.samples = []
 
-    def step(self, mass, y, phi, gravity_slope):
+    def step(self, mass, y, phi, gravity_slope, measured=None):
         self.samples.append((y, phi, gravity_slope))
         if len(self.samples) < WINDOW:
             return mass
@@ -51,6 +51,9 @@ class Bayesian:
         angle = mass * slopes * self.weights
         # First-order sensor noise propagation and a small torque noise floor.
         r = self.noise**2 * (velocity @ velocity + 0.01 * (angle @ angle)) + 1e-8
+        return self.correct(mass, obs, p, r)
+
+    def correct(self, mass, obs, p, r):
         prior = self.sigma**2
         residual = obs - p * mass
         if residual**2 > 25 * (p * p * prior + r):
