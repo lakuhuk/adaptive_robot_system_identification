@@ -63,3 +63,13 @@ Run the four-controller benchmark and original animation independently.
 uv run --locked python benchmark.py
 uv run --locked python animate.py
 ```
+
+## Detecting a change while the arm moves
+
+The CUSUM detector accumulates repeated prediction errors. It caught **44 of 50 small payload changes** in held-out simulations, compared with 21 for the original threshold. It detected all 50 large changes with a median delay of 88 ms. When only sensor noise increased, it raised false alarms in 2 of 50 trials.
+
+![One payload change and the estimator response](results/change_detection.png)
+
+The 95% mass interval missed every large change at 50 ms. The confidence state is diagnostic only. Controller speed and torque limits remain unchanged.
+
+Run `uv run --locked python calibration.py` to reproduce six scenarios and three methods. See [experiment design and limitations](docs/design/change_detection.md), [held-out results](results/detection_summary.csv) and [calibration plots](results/calibration_comparison.png).
