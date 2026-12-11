@@ -86,3 +86,7 @@ The earlier benchmark used different payload distributions and seeds. Compare me
 - [Detector and state logic](../../change_detection.py) and [experiment and scoring](../../calibration.py)
 
 Trial delays and recovery times are in seconds, summary medians in milliseconds. Blank fields indicate a miss or an inapplicable metric. Ramp recovery is deliberately unscored while the mass is moving.
+
+## Follow-up
+
+[Uncertainty-aware control](uncertainty_aware_control.md) evaluates a separate variable-speed policy driven by these diagnostics.
