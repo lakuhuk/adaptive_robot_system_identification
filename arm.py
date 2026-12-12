@@ -56,6 +56,8 @@ def run(
     seed=0,
     schedule=None,
     noise_after=None,
+    motion=None,
+    oracle=False,
 ):
     """Noise is velocity SD (rad/s). Angle SD (rad) is one tenth as large."""
     steps = round(12 / DT)
@@ -92,7 +94,7 @@ def run(
         raise ValueError("Expected distinct increasing change times within the run")
     loads = [loads[0]] + [m for _, m in schedule]
     estimate = 0.3
-    angle, velocity = 0.8, 0.35 * pi
+    angle, velocity = (0.8, 0.35 * pi) if motion is None else (motion.position, 0.0)
     rows = []
     for mass, start, end in zip(loads, boundaries[:-1], boundaries[1:], strict=True):
         # Swap only the plant. Preserve joint state and the controller's estimate.
@@ -103,9 +105,14 @@ def run(
             t = k * DT
             measured = angle + offsets[k, 0]
             speed = velocity + offsets[k, 1]
-            target = 0.8 + 0.35 * sin(pi * t)
-            desired_speed = 0.35 * pi * cos(pi * t)
-            desired_accel = -0.35 * pi**2 * sin(pi * t)
+            if oracle:
+                estimate = mass
+            if motion is None:
+                target = 0.8 + 0.35 * sin(pi * t)
+                desired_speed = 0.35 * pi * cos(pi * t)
+                desired_accel = -0.35 * pi**2 * sin(pi * t)
+            else:
+                target, desired_speed, desired_accel = motion.step()
             error = target - angle
             feedback = 14 * (target - measured) + 1.7 * (desired_speed - speed)
             feedforward = (
