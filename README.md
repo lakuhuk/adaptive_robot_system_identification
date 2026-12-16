@@ -73,3 +73,15 @@ The CUSUM detector accumulates repeated prediction errors. It caught **44 of 50 
 The 95% mass interval missed every large change at 50 ms. The confidence state is diagnostic only. Controller speed and torque limits remain unchanged.
 
 Run `uv run --locked python calibration.py` to reproduce six scenarios and three methods. See [experiment design and limitations](docs/design/change_detection.md), [held-out results](results/detection_summary.csv) and [calibration plots](results/calibration_comparison.png).
+
+## Does slowing down help?
+
+The four-stop experiment uses the estimator's state, uncertainty and recent prediction error to adjust reference speed. The original detection experiment above still runs at constant speed.
+
+![Adaptive and uncertainty-aware controllers side by side](results/adaptive_control.gif)
+
+Both adaptive controllers completed all 300 tasks. Slowing down reduced mean peak tracking error from 1.769° to 1.427° and added 0.56 s per task. Torque saturation increased from 0.0103% to 0.0301% of the run. The policy improved tracking but missed the torque-reduction goal.
+
+Run `uv run --locked python control_benchmark.py` to reproduce all 1,200 simulations and the visuals.
+
+[Design, metrics and limitations](docs/design/uncertainty_aware_control.md) · [Comparison chart](results/control_comparison.png) · [Scenario results](results/control_summary.csv)
