@@ -11,7 +11,7 @@ from arm import DT
 from benchmark import OUT
 
 
-def frame(traces, i):
+def frame(traces, i, labels=("Adaptive", "Uncertainty-aware")):
     image = Image.new("RGB", (800, 540), "#edf3f7")
     draw = ImageDraw.Draw(image)
     draw.rectangle((0, 0, 800, 48), fill=INK)
@@ -31,9 +31,7 @@ def frame(traces, i):
         left = 14 + 398 * j
         color = COLORS[j]
         draw.rounded_rectangle((left, 60, left + 374, 369), 12, fill="white")
-        draw.text(
-            (left + 16, 72), ["Adaptive", "Uncertainty-aware"][j], font=BIG, fill=color
-        )
+        draw.text((left + 16, 72), labels[j], font=BIG, fill=color)
         draw.text(
             (left + 16, 104),
             f"Cap {a['rate'][i]:.0%}    {a['states'][round(t / DT) // 50]}    {a['estimate'][i] * 1000:.0f} g",

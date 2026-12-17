@@ -37,6 +37,11 @@ class Motion:
         self.hold = self.index = 0
         self.history = []
 
+    hold_steps = HOLD
+
+    def increment(self, rate, delta):
+        return MAX_ACCEL * DT
+
     def step(self):
         rate = 1.0
         if self.observer is not None:
@@ -47,11 +52,11 @@ class Motion:
         if self.index == len(TARGETS):
             return x, 0.0, 0.0
         delta = TARGETS[self.index] - x
-        dv = MAX_ACCEL * DT
+        dv = self.increment(rate, delta)
         if abs(delta) < 1e-10:
             self.speed = 0.0
             self.hold += 1
-            if self.hold == HOLD:
+            if self.hold == self.hold_steps:
                 self.index += 1
                 self.hold = 0
         else:
@@ -64,7 +69,7 @@ class Motion:
         return x, v, (self.speed - v) / DT
 
 
-def simulate(controller, case, seed):
+def simulate(controller, case, seed, planner=Motion):
     if controller not in CONTROLLERS:
         raise ValueError(controller)
     args, _ = scenario(case, seed)
@@ -73,7 +78,7 @@ def simulate(controller, case, seed):
         if controller in ("adaptive", "aware")
         else False
     )
-    motion = Motion(observer if controller == "aware" else None)
+    motion = planner(observer if controller == "aware" else None)
     a = run(
         observer,
         (args.pop("initial"),),
