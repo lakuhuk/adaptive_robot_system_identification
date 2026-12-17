@@ -84,3 +84,7 @@ uv run --locked python control_benchmark.py
 The benchmark writes [trial records](../../results/control_trials.csv), [overall and scenario means](../../results/control_summary.csv), the comparison plot and animation. Summary success is a fraction from 0 to 1. Saturation is already a percentage.
 
 [Motion and scoring](../../adaptive_control.py) · [Benchmark](../../control_benchmark.py) · [Visuals](../../control_visual.py) · [Tests](../../test_adaptive_control.py)
+
+## Follow-up
+
+[Motion smoothness and torque demand](torque_aware_motion.md) locates the torque peaks and evaluates acceleration scheduling and jerk limiting.
