@@ -85,3 +85,11 @@ Both adaptive controllers completed all 300 tasks. Slowing down reduced mean pea
 Run `uv run --locked python control_benchmark.py` to reproduce all 1,200 simulations and the visuals.
 
 [Design, metrics and limitations](docs/design/uncertainty_aware_control.md) · [Comparison chart](results/control_comparison.png) · [Scenario results](results/control_summary.csv)
+
+## Can smoother motion reduce torque peaks?
+
+The speed-only policy hit the torque limit during acceleration and braking. Scheduling acceleration and smoothing the reference reduced saturation from 460 to 3 samples across 300 matched runs. Both policies completed every task. Average RMS torque changed by less than 1%, and the smooth planner took 0.16 seconds longer.
+
+![Speed-only and jerk-limited motion](results/motion_comparison.gif)
+
+Run `uv run --locked python motion_benchmark.py` to reproduce 1,800 simulations. See the [design and findings](docs/design/torque_aware_motion.md), [torque breakdown](results/torque_breakdown.png) and [summary table](results/motion_summary.csv).
